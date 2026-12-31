@@ -29,15 +29,19 @@ $customers = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
 $confirmId = (int) ($_GET['delete'] ?? 0);
 ?>
-<div class="page-header d-flex justify-content-between align-items-center">
-    <h1 class="h3 mb-0">Customers</h1>
-    <a href="customer_form.php" class="btn btn-light">Add Customer</a>
+<?php
+// Numbers for the summary cards
+[$all, $blocked] = $conn->query('SELECT COUNT(*), COALESCE(SUM(is_blacklisted), 0) FROM customers')->fetch_row();
+?>
+<div class="dash-head">
+    <div>
+        <h1>Customers</h1>
+        <p><?= $all ?> people registered to rent</p>
+    </div>
+    <a href="customer_form.php" class="btn btn-primary">Add customer</a>
 </div>
 
-<?php if ($message): ?>
-    <div class="alert alert-info"><?= $message ?></div>
-<?php endif; ?>
-
+<?php if ($message): ?><div class="alert alert-info"><?= $message ?></div><?php endif; ?>
 <?php if ($confirmId): ?>
     <form method="post" action="customers.php" class="alert alert-warning">
         Delete customer #<?= $confirmId ?>? This cannot be undone.
@@ -47,43 +51,48 @@ $confirmId = (int) ($_GET['delete'] ?? 0);
     </form>
 <?php endif; ?>
 
-<form class="row g-2 mb-3">
-    <div class="col-md-8">
-        <input name="search" class="form-control" placeholder="Search name, phone or license" value="<?= htmlspecialchars($search) ?>">
-    </div>
-    <div class="col-md-3">
-        <select name="blacklisted" class="form-select">
-            <option value="">All customers</option>
-            <option value="0" <?= $filter === '0' ? 'selected' : '' ?>>Allowed</option>
-            <option value="1" <?= $filter === '1' ? 'selected' : '' ?>>Blacklisted</option>
-        </select>
-    </div>
-    <div class="col-md-1"><button class="btn btn-primary w-100">Go</button></div>
-</form>
-
-<div class="card border-0 shadow-sm table-responsive">
-    <table class="table table-hover align-middle mb-0">
-        <tr><th>ID</th><th>Name</th><th>Phone</th><th>Email</th><th>License</th><th>National ID</th><th>Address</th><th>Status</th><th>Actions</th></tr>
-        <?php foreach ($customers as $c): ?>
-            <tr>
-                <td><?= $c['customer_id'] ?></td>
-                <?php foreach (['full_name', 'phone', 'email', 'license_number', 'national_id', 'address'] as $field): ?>
-                    <td><?= htmlspecialchars($c[$field] ?? '') ?></td>
-                <?php endforeach; ?>
-                <td>
-                    <span class="badge <?= $c['is_blacklisted'] ? 'bg-danger' : 'bg-success' ?>">
-                        <?= $c['is_blacklisted'] ? 'Blacklisted' : 'Allowed' ?>
-                    </span>
-                </td>
-                <td class="text-nowrap">
-                    <a href="customer_form.php?id=<?= $c['customer_id'] ?>" class="btn btn-sm btn-warning">Edit</a>
-                    <a href="customers.php?delete=<?= $c['customer_id'] ?>" class="btn btn-sm btn-danger">Delete</a>
-                </td>
-            </tr>
-        <?php endforeach; ?>
-        <?php if (!$customers): ?>
-            <tr><td colspan="9" class="text-center py-4">No customers found.</td></tr>
-        <?php endif; ?>
-    </table>
+<div class="stats">
+    <?php foreach ([['', 'Everyone', $all], ['0', 'Allowed to rent', $all - $blocked], ['1', 'Blacklisted', $blocked]] as [$value, $label, $count]): ?>
+        <a href="customers.php?blacklisted=<?= $value ?>" class="panel stat <?= $filter === $value ? 'on' : '' ?>">
+            <span><?= $label ?></span>
+            <strong><?= $count ?></strong>
+        </a>
+    <?php endforeach; ?>
 </div>
+
+<section class="panel">
+    <form class="d-flex gap-2 mb-3">
+        <input name="search" class="form-control" placeholder="Search name, phone or license" value="<?= htmlspecialchars($search) ?>">
+        <input type="hidden" name="blacklisted" value="<?= htmlspecialchars($filter) ?>">
+        <button class="btn btn-primary">Search</button>
+    </form>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <tr><th>Customer</th><th>Phone</th><th>License</th><th>National ID</th><th>Address</th><th>Status</th><th class="text-end">Actions</th></tr>
+            <?php foreach ($customers as $c): ?>
+                <tr>
+                    <td>
+                        <div class="person">
+                            <div class="initial"><?= htmlspecialchars(mb_strtoupper(mb_substr($c['full_name'], 0, 1))) ?></div>
+                            <div>
+                                <strong><?= htmlspecialchars($c['full_name']) ?></strong><br>
+                                <small class="text-secondary"><?= htmlspecialchars($c['email'] ?? '') ?></small>
+                            </div>
+                        </div>
+                    </td>
+                    <td><a href="tel:<?= htmlspecialchars($c['phone']) ?>"><?= htmlspecialchars($c['phone']) ?></a></td>
+                    <td><?= htmlspecialchars($c['license_number']) ?></td>
+                    <td><?= htmlspecialchars($c['national_id'] ?: 'Not given') ?></td>
+                    <td><?= htmlspecialchars($c['address'] ?: 'Not given') ?></td>
+                    <td><span class="badge rounded-pill <?= $c['is_blacklisted'] ? 'text-bg-danger' : 'text-bg-success' ?>"><?= $c['is_blacklisted'] ? 'Blacklisted' : 'Allowed' ?></span></td>
+                    <td class="text-end text-nowrap">
+                        <a href="customer_form.php?id=<?= $c['customer_id'] ?>" class="btn btn-sm btn-outline-primary">Edit</a>
+                        <a href="customers.php?delete=<?= $c['customer_id'] ?>" class="btn btn-sm btn-outline-danger">Delete</a>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            <?php if (!$customers): ?><tr><td colspan="7">No customers found.</td></tr><?php endif; ?>
+        </table>
+    </div>
+</section>
 <?php require 'footer.php'; ?>

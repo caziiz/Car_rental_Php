@@ -54,22 +54,37 @@ if ($isCustomer) {
     $fields += ['phone' => ['Phone', 'text'], 'address' => ['Address', 'text']];
 }
 ?>
-<div class="page-header"><h1 class="h3 mb-0">My Account</h1></div>
-<?php if (isset($_GET['saved'])): ?><div class="alert alert-success">Your account was updated.</div><?php endif; ?>
-<?php foreach ($errors as $error): ?><div class="alert alert-danger"><?= $error ?></div><?php endforeach; ?>
 
-<form method="post" class="card border-0 shadow-sm p-4 row g-3 flex-row" style="max-width: 800px;">
-    <?php foreach ($fields as $name => [$label, $inputType]): ?>
-        <div class="col-md-6"><label class="form-label"><?= $label ?></label>
-            <input type="<?= $inputType ?>" name="<?= $name ?>" class="form-control" value="<?= htmlspecialchars($me[$name] ?? '') ?>" <?= $name === 'address' ? '' : 'required' ?>></div>
-    <?php endforeach; ?>
+<?php require 'footer.php'; ?>
 
-    <div class="col-md-6"><label class="form-label">New password (blank = no change)</label>
-        <input type="password" name="new" class="form-control"></div>
-    <div class="col-md-6"><label class="form-label">Confirm new password</label>
-        <input type="password" name="confirm" class="form-control"></div>
-    <div class="col-md-6"><label class="form-label">Current password (needed to save)</label>
-        <input type="password" name="current" class="form-control" required></div>
-    <div class="col-12"><button class="btn btn-success">Save changes</button></div>
-</form>
+<div class="account">
+    <div class="profile">
+        <div class="avatar"><?= htmlspecialchars(mb_strtoupper(mb_substr($me['full_name'], 0, 1))) ?></div>
+        <div>
+            <h1><?= htmlspecialchars($me['full_name']) ?></h1>
+            <p><?= htmlspecialchars($me['email']) ?> (<?= htmlspecialchars($_SESSION['role']) ?>)</p>
+        </div>
+    </div>
+
+    <?php if (isset($_GET['saved'])): ?><div class="alert alert-success">Your account was updated.</div><?php endif; ?>
+    <?php foreach ($errors as $error): ?><div class="alert alert-danger"><?= $error ?></div><?php endforeach; ?>
+
+    <form method="post">
+        <section class="panel">
+            <h2>Personal details</h2>
+            <div class="row g-3">
+                <?php foreach ($fields as $name => [$label, $inputType]): ?>
+                    <div class="col-md-6"><label class="form-label"><?= $label ?></label>
+                        <input type="<?= $inputType ?>" name="<?= $name ?>" class="form-control form-control-lg"
+                               value="<?= htmlspecialchars($me[$name] ?? '') ?>" <?= $name === 'address' ? '' : 'required' ?>></div>
+                <?php endforeach; ?>
+            </div>
+        </section>
+
+        
+
+        
+    </form>
+    <p><a href="password.php">Change password</a></p>
+</div>
 <?php require 'footer.php'; ?>

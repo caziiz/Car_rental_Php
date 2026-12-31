@@ -37,15 +37,21 @@ $vehicles = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
 $confirmId = (int) ($_GET['delete'] ?? 0);
 ?>
-<div class="page-header d-flex justify-content-between align-items-center">
-    <h1 class="h3 mb-0">Vehicles</h1>
-    <a href="vehicle_form.php" class="btn btn-light">Add Vehicle</a>
+<?php
+// Count the cars in each status
+$counts = array_column($conn->query('SELECT status, COUNT(*) AS total FROM vehicles GROUP BY status')
+    ->fetch_all(MYSQLI_ASSOC), 'total', 'status');
+$colors = ['Available' => 'text-bg-success', 'Rented' => 'text-bg-primary', 'Maintenance' => 'text-bg-warning'];
+?>
+<div class="dash-head">
+    <div>
+        <h1>Vehicles</h1>
+        <p><?= array_sum($counts) ?> cars in your fleet</p>
+    </div>
+    <a href="vehicle_form.php" class="btn btn-primary">Add vehicle</a>
 </div>
 
-<?php if ($message): ?>
-    <div class="alert alert-info"><?= $message ?></div>
-<?php endif; ?>
-
+<?php if ($message): ?><div class="alert alert-info"><?= $message ?></div><?php endif; ?>
 <?php if ($confirmId): ?>
     <form method="post" action="vehicles.php" class="alert alert-warning">
         Delete vehicle #<?= $confirmId ?>? This cannot be undone.
@@ -55,51 +61,57 @@ $confirmId = (int) ($_GET['delete'] ?? 0);
     </form>
 <?php endif; ?>
 
-<form class="row g-2 mb-3">
-    <div class="col-md-5">
-        <input name="search" class="form-control" placeholder="Search make, model or plate" value="<?= htmlspecialchars($search) ?>">
-    </div>
-    <div class="col-md-3">
-        <select name="status" class="form-select">
-            <option value="">All statuses</option>
-            <?php foreach ($statuses as $s): ?>
-                <option <?= $s === $status ? 'selected' : '' ?>><?= $s ?></option>
-            <?php endforeach; ?>
-        </select>
-    </div>
-    <div class="col-md-3">
-        <select name="category" class="form-select">
+<div class="stats">
+    <?php foreach (['' => 'All cars', 'Available' => 'Available', 'Rented' => 'Rented', 'Maintenance' => 'Maintenance'] as $value => $label): ?>
+        <a href="vehicles.php?status=<?= $value ?>" class="panel stat <?= $status === $value ? 'on' : '' ?>">
+            <span><?= $label ?></span>
+            <strong><?= $value === '' ? array_sum($counts) : ($counts[$value] ?? 0) ?></strong>
+        </a>
+    <?php endforeach; ?>
+</div>
+
+<section class="panel">
+    <form class="d-flex flex-wrap gap-2 mb-3">
+        <input name="search" class="form-control w-auto flex-grow-1" placeholder="Search make, model or plate" value="<?= htmlspecialchars($search) ?>">
+        <input type="hidden" name="status" value="<?= htmlspecialchars($status) ?>">
+        <select name="category" class="form-select w-auto">
             <option value="">All categories</option>
             <?php foreach ($categories as $c): ?>
                 <option <?= $c === $category ? 'selected' : '' ?>><?= $c ?></option>
             <?php endforeach; ?>
         </select>
+        <button class="btn btn-primary">Search</button>
+    </form>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <tr><th>Car</th><th>Plate</th><th>Category</th><th>Per day</th><th>Status</th><th class="text-end">Actions</th></tr>
+            <?php foreach ($vehicles as $v): ?>
+                <tr>
+                    <td>
+                        <div class="person">
+                            <?php if ($v['image'] && file_exists($v['image'])): ?>
+                                <img src="<?= htmlspecialchars($v['image']) ?>" class="thumb" alt="">
+                            <?php else: ?>
+                                <div class="thumb"></div>
+                            <?php endif; ?>
+                            <div>
+                                <strong><?= htmlspecialchars($v['make'] . ' ' . $v['model']) ?></strong><br>
+                                <small class="text-secondary"><?= $v['year'] ?>, <?= number_format($v['mileage']) ?> km</small>
+                            </div>
+                        </div>
+                    </td>
+                    <td><?= htmlspecialchars($v['license_plate']) ?></td>
+                    <td><?= $v['category'] ?></td>
+                    <td class="fw-bold">$<?= number_format($v['daily_rate'], 2) ?></td>
+                    <td><span class="badge rounded-pill <?= $colors[$v['status']] ?>"><?= $v['status'] ?></span></td>
+                    <td class="text-end text-nowrap">
+                        <a href="vehicle_form.php?id=<?= $v['vehicle_id'] ?>" class="btn btn-sm btn-outline-primary">Edit</a>
+                        <a href="vehicles.php?delete=<?= $v['vehicle_id'] ?>" class="btn btn-sm btn-outline-danger">Delete</a>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            <?php if (!$vehicles): ?><tr><td colspan="6">No vehicles found.</td></tr><?php endif; ?>
+        </table>
     </div>
-    <div class="col-md-1"><button class="btn btn-primary w-100">Go</button></div>
-</form>
-
-<div class="card border-0 shadow-sm table-responsive">
-    <table class="table table-hover align-middle mb-0">
-        <tr><th>ID</th><th>Make</th><th>Model</th><th>Year</th><th>Plate</th><th>Category</th><th>Rate/day</th><th>Status</th><th>Actions</th></tr>
-        <?php foreach ($vehicles as $v): ?>
-            <tr>
-                <td><?= $v['vehicle_id'] ?></td>
-                <td><?= htmlspecialchars($v['make']) ?></td>
-                <td><?= htmlspecialchars($v['model']) ?></td>
-                <td><?= $v['year'] ?></td>
-                <td><?= htmlspecialchars($v['license_plate']) ?></td>
-                <td><?= $v['category'] ?></td>
-                <td>$<?= $v['daily_rate'] ?></td>
-                <td><?= $v['status'] ?></td>
-                <td class="text-nowrap">
-                    <a href="vehicle_form.php?id=<?= $v['vehicle_id'] ?>" class="btn btn-sm btn-warning">Edit</a>
-                    <a href="vehicles.php?delete=<?= $v['vehicle_id'] ?>" class="btn btn-sm btn-danger">Delete</a>
-                </td>
-            </tr>
-        <?php endforeach; ?>
-        <?php if (!$vehicles): ?>
-            <tr><td colspan="9" class="text-center py-4">No vehicles found.</td></tr>
-        <?php endif; ?>
-    </table>
-</div>
+</section>
 <?php require 'footer.php'; ?>

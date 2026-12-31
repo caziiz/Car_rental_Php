@@ -1,5 +1,5 @@
 <?php
-// Registration page: creates a new Staff account
+// Registration page: creates a new Customer account
 session_start();
 require 'db.php';
 
@@ -50,10 +50,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $conn->begin_transaction();
             $stmt = $conn->prepare("INSERT INTO users (full_name, email, password, role) VALUES (?, ?, ?, 'Customer')");
-            $stmt->execute([$name, $email, $password]);
+            $stmt->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT)]);
             $userId = $conn->insert_id;
             $stmt = $conn->prepare('INSERT INTO customers (full_name, email, phone, license_number, user_id) VALUES (?, ?, ?, ?, ?)');
-            $stmt->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT)]);
+            $stmt->execute([$name, $email, $phone, $license, $userId]);
             $conn->commit();
             header('Location: login.php');
             exit;
@@ -71,39 +71,37 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Register | Car Rental</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="style.css" rel="stylesheet">
 </head>
-<body class="bg-light">
-<div class="container py-5" style="max-width: 420px;">
-    <div class="card shadow border-0 rounded-4 p-4">
-        <h1 class="h3 text-center text-primary mb-4">Create Account</h1>
-
-        <?php foreach ($errors as $error): ?>
-            <div class="alert alert-danger"><?= htmlspecialchars($error) ?></div>
-        <?php endforeach; ?>
-
-        <form method="post">
-            <label class="form-label">Full name</label>
-            <input type="text" name="full_name" class="form-control mb-3" value="<?= htmlspecialchars($name) ?>" required>
-
-            <label class="form-label">Email</label>
-            <input type="email" name="email" class="form-control mb-3" value="<?= htmlspecialchars($email) ?>" required>
-
-            <label class="form-label">Phone</label>
-            <input type="text" name="phone" class="form-control mb-3" value="<?= htmlspecialchars($phone) ?>" required>
-
-            <label class="form-label">Driving license number</label>
-            <input type="text" name="license_number" class="form-control mb-3" value="<?= htmlspecialchars($license) ?>" required>
-
-            <label class="form-label">Password</label>
-            <input type="password" name="password" class="form-control mb-3" required>
-
-            <label class="form-label">Confirm password</label>
-            <input type="password" name="confirm" class="form-control mb-4" required>
-
-            <button type="submit" class="btn btn-primary w-100">Register</button>
-            <p class="text-center mt-3 mb-0">Have an account? <a href="login.php">Sign in</a></p>
-        </form>
+<body>
+<div class="auth">
+    <div class="auth-side">
+        <strong>Car Rental System</strong>
+        <div>
+            <h1>Your car, delivered in Mogadishu</h1>
+            <p>Pick a car, choose your dates and we bring it to your district.</p>
+        </div>
+        <?php if (file_exists('uploads/porche-911.jpg')): ?>
+            <img src="uploads/porche-911.jpg" alt="Porsche 911">
+        <?php endif; ?>
     </div>
+    <main class="auth-main">
+        <div class="auth-box">
+            <h2>Create your account</h2>
+            <p class="text-secondary mb-4">It takes a minute to start booking</p>
+            <?php foreach ($errors as $error): ?><div class="alert alert-danger"><?= htmlspecialchars($error) ?></div><?php endforeach; ?>
+            <form method="post" class="row g-3">
+                <?php foreach (['full_name' => ['Full name', 'text', $name], 'email' => ['Email', 'email', $email],
+                                'phone' => ['Phone', 'text', $phone], 'license_number' => ['Driving license', 'text', $license],
+                                'password' => ['Password', 'password', ''], 'confirm' => ['Confirm password', 'password', '']] as $field => [$label, $inputType, $value]): ?>
+                    <div class="col-sm-6"><label class="form-label"><?= $label ?></label>
+                        <input type="<?= $inputType ?>" name="<?= $field ?>" class="form-control" value="<?= htmlspecialchars($value) ?>" required></div>
+                <?php endforeach; ?>
+                <div class="col-12"><button class="btn btn-primary btn-lg w-100">Register</button></div>
+            </form>
+            <p class="mt-4 mb-0">Have an account? <a href="login.php">Sign in</a></p>
+        </div>
+    </main>
 </div>
 </body>
 </html>

@@ -44,18 +44,36 @@ $stmt->execute([$like, $like, $status, $status]);
 $rows = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 $buttons = ['Pending' => ['approve' => 'success', 'reject' => 'danger'], 'Active' => ['return' => 'primary']];
 ?>
-<div class="page-header"><h1 class="h3 mb-0">Rentals</h1></div>
+<?php
+// Count the bookings in each status
+$counts = array_column($conn->query('SELECT status, COUNT(*) AS total FROM rentals GROUP BY status')
+    ->fetch_all(MYSQLI_ASSOC), 'total', 'status');
+?>
+<div class="dash-head">
+    <div>
+        <h1>Rentals</h1>
+        <p><?= array_sum($counts) ?> bookings in total</p>
+    </div>
+</div>
+
 <?php if ($message): ?><div class="alert alert-info"><?= $message ?></div><?php endif; ?>
-<form class="row g-2 mb-3">
-    <div class="col-md-8"><input name="search" class="form-control" placeholder="Search customer or model" value="<?= htmlspecialchars($search) ?>"></div>
-    <div class="col-md-3"><select name="status" class="form-select">
-        <option value="">All statuses</option>
-        <?php foreach (['Pending', 'Active', 'Returned', 'Rejected'] as $s): ?>
-            <option <?= $s === $status ? 'selected' : '' ?>><?= $s ?></option>
-        <?php endforeach; ?>
-    </select></div>
-    <div class="col-md-1"><button class="btn btn-primary w-100">Go</button></div>
+
+<div class="stats">
+    <?php foreach (['' => 'All', 'Pending' => 'Pending', 'Active' => 'Active',
+                    'Returned' => 'Returned', 'Rejected' => 'Rejected'] as $value => $label): ?>
+        <a href="rentals.php?status=<?= $value ?>" class="panel stat <?= $status === $value ? 'on' : '' ?>">
+            <span><?= $label ?></span>
+            <strong><?= $value === '' ? array_sum($counts) : ($counts[$value] ?? 0) ?></strong>
+        </a>
+    <?php endforeach; ?>
+</div>
+
+<form class="d-flex gap-2 mb-3">
+    <input name="search" class="form-control" placeholder="Search customer or model" value="<?= htmlspecialchars($search) ?>">
+    <input type="hidden" name="status" value="<?= htmlspecialchars($status) ?>">
+    <button class="btn btn-primary">Search</button>
 </form>
+
 <?php $colors = ['Pending' => 'bg-warning text-dark', 'Active' => 'bg-success',
                  'Returned' => 'bg-secondary', 'Rejected' => 'bg-danger']; ?>
 

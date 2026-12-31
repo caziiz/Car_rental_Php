@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Dec 27, 2026 at 04:39 AM
+-- Generation Time: Dec 31, 2026 at 12:24 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -48,7 +48,8 @@ CREATE TABLE `customers` (
 
 INSERT INTO `customers` (`customer_id`, `full_name`, `email`, `phone`, `national_id`, `address`, `license_number`, `is_blacklisted`, `created_at`, `user_id`) VALUES
 (1, 'ashack', 'ashack@gmail.com', '252614321567', '123412341234', 'mogadishu', 'LIC1234', 0, '2026-12-23 11:07:12', NULL),
-(2, 'daadir', 'daada@gmail.com', '252614763080', NULL, NULL, 'DL12436', 0, '2026-12-24 04:05:21', 3);
+(2, 'daadir', 'daada@gmail.com', '252614763080', NULL, NULL, 'DL12436', 0, '2026-12-24 04:05:21', 3),
+(3, 'azad', 'azad@gmail.com', '513212131', NULL, NULL, 'CG54321', 0, '2026-12-31 10:41:06', 8);
 
 -- --------------------------------------------------------
 
@@ -153,17 +154,21 @@ CREATE TABLE `users` (
   `password` varchar(255) NOT NULL,
   `role` enum('Admin','Staff','Customer') NOT NULL DEFAULT 'Customer',
   `status` enum('Active','Inactive') NOT NULL DEFAULT 'Active',
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `failed_tries` int(11) NOT NULL DEFAULT 0,
+  `locked_until` int(11) NOT NULL DEFAULT 0,
+  `session_id` varchar(128) DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `users`
 --
 
-INSERT INTO `users` (`user_id`, `full_name`, `email`, `password`, `role`, `status`, `created_at`) VALUES
-(1, 'Aziiz', 'admin@example.com', '$2y$10$hZsWSWxHIFR2v9/7K7hbc.AWl/YnFOhtMgyoF/nF.JUwHsaeWAZ3u', 'Admin', 'Active', '2026-12-23 10:32:31'),
-(2, 'caska', 'caska@gmail.com', '$2y$10$h45mya.d9HOETORX5B98i.VKMgD4OiwZHKbQUVNKjB0TTB9GkXui.', 'Staff', 'Active', '2026-12-23 10:44:29'),
-(3, 'daadir', 'daada@gmail.com', '$2y$10$m1T03vvTLWY9khcKr0kda.93.6zRZ4lc0409Kw.gs/seXyH5sbJIG', 'Customer', 'Active', '2026-12-24 04:05:21');
+INSERT INTO `users` (`user_id`, `full_name`, `email`, `password`, `role`, `status`, `created_at`, `failed_tries`, `locked_until`, `session_id`) VALUES
+(1, 'Aziiz', 'admin@example.com', '$2y$10$N6za66tg7.IlGchpVubUdufVdU5iZ/xxAQgnE6lAa4I9xz26zeXuW', 'Admin', 'Active', '2026-12-23 10:32:31', 0, 0, 'jf65bf314r0o88nncl4kslnpkf'),
+(2, 'caska', 'caska@gmail.com', '$2y$10$h45mya.d9HOETORX5B98i.VKMgD4OiwZHKbQUVNKjB0TTB9GkXui.', 'Staff', 'Active', '2026-12-23 10:44:29', 0, 0, NULL),
+(3, 'daadir', 'daada@gmail.com', '$2y$10$m1T03vvTLWY9khcKr0kda.93.6zRZ4lc0409Kw.gs/seXyH5sbJIG', 'Customer', 'Active', '2026-12-24 04:05:21', 0, 0, NULL),
+(8, 'azad', 'azad@gmail.com', '$2y$10$0qXw3LKWaXLrtZzgfv.Q3ec8lhv1nH2ftbTCJcAa3Vz2CiaTPjVLi', 'Customer', 'Active', '2026-12-31 10:41:06', 0, 0, NULL);
 
 -- --------------------------------------------------------
 
@@ -266,7 +271,7 @@ ALTER TABLE `vehicles`
 -- AUTO_INCREMENT for table `customers`
 --
 ALTER TABLE `customers`
-  MODIFY `customer_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `customer_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `districts`
@@ -290,7 +295,7 @@ ALTER TABLE `rentals`
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `user_id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
 
 --
 -- AUTO_INCREMENT for table `vehicles`

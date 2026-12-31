@@ -92,9 +92,29 @@ function options($list, $selected) {
     }
 }
 ?>
-<div class="page-header"><h1 class="h3 mb-0">Payments</h1></div>
+<?php
+// Totals for the summary cards
+$sums = array_column($conn->query('SELECT status, SUM(amount) AS total FROM payments GROUP BY status')
+    ->fetch_all(MYSQLI_ASSOC), 'total', 'status');
+?>
+<div class="dash-head">
+    <div>
+        <h1>Payments</h1>
+        <p>Confirm money from customers and track what is still owed</p>
+    </div>
+</div>
 <?php if ($message): ?><div class="alert alert-success"><?= $message ?></div><?php endif; ?>
 <?php foreach ($errors as $error): ?><div class="alert alert-danger"><?= $error ?></div><?php endforeach; ?>
+
+<div class="stats">
+    <?php foreach (['' => 'All payments', 'Completed' => 'Money received',
+                    'Pending' => 'Waiting to confirm', 'Refunded' => 'Refunded'] as $value => $label): ?>
+        <a href="payments.php?status=<?= $value ?>" class="panel stat <?= $filter === $value ? 'on' : '' ?>">
+            <span><?= $label ?></span>
+            <strong>$<?= number_format($value === '' ? array_sum($sums) : ($sums[$value] ?? 0), 2) ?></strong>
+        </a>
+    <?php endforeach; ?>
+</div>
 
 <?php if ($deleteId): ?>
     <form method="post" action="payments.php" class="alert alert-warning">
@@ -122,39 +142,48 @@ function options($list, $selected) {
 </form>
 <?php endif; ?>
 
-<form class="row g-2 mb-3">
-    <div class="col-md-8"><input name="search" class="form-control" placeholder="Search customer" value="<?= htmlspecialchars($search) ?>"></div>
-    <div class="col-md-3"><select name="status" class="form-select"><option value="">All statuses</option><?php options($statuses, $filter); ?></select></div>
-    <div class="col-md-1"><button class="btn btn-primary w-100">Go</button></div>
-</form>
-
-<div class="card border-0 shadow-sm table-responsive">
-    <table class="table align-middle mb-0">
-        <tr><th>#</th><th>Rental</th><th>Customer</th><th>Rental total</th><th>Amount</th><th>Booking</th><th>Method</th><th>This payment</th><th>Date</th><th>Reference</th><th>Actions</th></tr>
-        <?php foreach ($payments as $p): ?>
-            <tr>
-                <td><?= $p['payment_id'] ?></td><td>#<?= $p['rental_id'] ?></td>
-                <td><?= htmlspecialchars($p['full_name']) ?></td><td>$<?= $p['total_amount'] ?></td>
-                <td>$<?= $p['amount'] ?></td>
-                <td class="fw-bold <?= $p['remaining'] > 0 ? 'text-danger' : 'text-success' ?>">
-                    <?= $p['remaining'] > 0 ? 'Partly paid: $' . number_format($p['remaining'], 2) . ' left' : 'Fully paid' ?>
-                </td>
-                <td><?= $p['payment_method'] ?></td>
-                <td><span class="badge <?= ['Completed' => 'bg-success', 'Pending' => 'bg-warning text-dark', 'Refunded' => 'bg-secondary'][$p['status']] ?>"><?= $p['status'] === 'Completed' ? 'Received' : $p['status'] ?></span></td>
-                <td><?= $p['payment_date'] ?></td>
-                <td><?= htmlspecialchars($p['notes'] ?? '') ?></td>
-                <td class="text-nowrap">
-                    <?php if ($p['status'] === 'Pending'): ?>
-                        <form method="post" action="payments.php" class="d-inline">
-                            <button name="confirm_id" value="<?= $p['payment_id'] ?>" class="btn btn-sm btn-success">Confirm</button>
-                        </form>
-                    <?php endif; ?>
-                    <a href="payments.php?edit=<?= $p['payment_id'] ?>" class="btn btn-sm btn-warning">Edit</a>
-                    <a href="payments.php?delete=<?= $p['payment_id'] ?>" class="btn btn-sm btn-danger">Delete</a>
-                </td>
-            </tr>
-        <?php endforeach; ?>
-        <?php if (!$payments): ?><tr><td colspan="11">No payments yet.</td></tr><?php endif; ?>
-    </table>
-</div>
+<section class="panel">
+    <form class="d-flex gap-2 mb-3">
+        <input name="search" class="form-control" placeholder="Search customer" value="<?= htmlspecialchars($search) ?>">
+        <input type="hidden" name="status" value="<?= htmlspecialchars($filter) ?>">
+        <button class="btn btn-primary">Search</button>
+    </form>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <tr><th>Customer</th><th>Paid now</th><th>This payment</th><th>Booking balance</th><th>Reference</th><th class="text-end">Actions</th></tr>
+            <?php foreach ($payments as $p): ?>
+                <tr>
+                    <td>
+                        <div class="person">
+                            <div class="initial"><?= htmlspecialchars(mb_strtoupper(mb_substr($p['full_name'], 0, 1))) ?></div>
+                            <div>
+                                <strong><?= htmlspecialchars($p['full_name']) ?></strong><br>
+                                <small class="text-secondary">Booking #<?= $p['rental_id'] ?>, <?= date('j M Y', strtotime($p['payment_date'])) ?></small>
+                            </div>
+                        </div>
+                    </td>
+                    <td><strong>$<?= number_format($p['amount'], 2) ?></strong><br><small class="text-secondary"><?= $p['payment_method'] ?></small></td>
+                    <td><span class="badge rounded-pill <?= ['Completed' => 'text-bg-success', 'Pending' => 'text-bg-warning', 'Refunded' => 'text-bg-secondary'][$p['status']] ?>"><?= $p['status'] === 'Completed' ? 'Received' : $p['status'] ?></span></td>
+                    <td>
+                        <strong class="<?= $p['remaining'] > 0 ? 'text-danger' : 'text-success' ?>">
+                            <?= $p['remaining'] > 0 ? '$' . number_format($p['remaining'], 2) . ' left' : 'Fully paid' ?>
+                        </strong><br>
+                        <small class="text-secondary">of $<?= number_format($p['total_amount'], 2) ?></small>
+                    </td>
+                    <td><?= htmlspecialchars($p['notes'] ?: 'None') ?></td>
+                    <td class="text-end text-nowrap">
+                        <?php if ($p['status'] === 'Pending'): ?>
+                            <form method="post" action="payments.php" class="d-inline">
+                                <button name="confirm_id" value="<?= $p['payment_id'] ?>" class="btn btn-sm btn-success">Confirm</button>
+                            </form>
+                        <?php endif; ?>
+                        <a href="payments.php?edit=<?= $p['payment_id'] ?>" class="btn btn-sm btn-outline-primary">Edit</a>
+                        <a href="payments.php?delete=<?= $p['payment_id'] ?>" class="btn btn-sm btn-outline-danger">Delete</a>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            <?php if (!$payments): ?><tr><td colspan="6">No payments yet.</td></tr><?php endif; ?>
+        </table>
+    </div>
+</section>
 <?php require 'footer.php'; ?>

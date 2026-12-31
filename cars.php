@@ -1,5 +1,5 @@
 <?php
-// Customer page: available cars with photos, search and filter
+// Customer page: available cars with photos, search and category buttons
 require 'header.php';
 
 $search   = trim($_GET['search'] ?? '');
@@ -12,39 +12,48 @@ $stmt = $conn->prepare("SELECT * FROM vehicles
 $stmt->execute([$like, $like, $category, $category]);
 $cars = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 ?>
-<div class="page-header"><h1 class="h3 mb-0">Available Cars</h1></div>
-
-<form class="row g-2 mb-3">
-    <div class="col-md-7">
-        <input name="search" class="form-control" placeholder="Search make or model" value="<?= htmlspecialchars($search) ?>">
+<div class="showroom-top">
+  <div class="hero">
+    <h1>Your car, delivered in Mogadishu</h1>
+    <p>Choose a car, pick your dates and we bring it to your district.</p>
+    <form class="search-bar">
+        <input name="search" class="form-control form-control-lg" placeholder="Search make or model" value="<?= htmlspecialchars($search) ?>">
+        <input type="hidden" name="category" value="<?= htmlspecialchars($category) ?>">
+        <button class="btn btn-primary btn-lg">Search</button>
+    </form>
+    <div class="chips">
+        <?php foreach (['' => 'All', 'Economy' => 'Economy', 'Standard' => 'Standard',
+                        'SUV' => 'SUV', 'Luxury' => 'Luxury', 'Van' => 'Van'] as $value => $label): ?>
+            <a href="cars.php?<?= htmlspecialchars(http_build_query(['search' => $search, 'category' => $value])) ?>"
+               class="<?= $category === $value ? 'on' : '' ?>"><?= $label ?></a>
+        <?php endforeach; ?>
     </div>
-    <div class="col-md-4">
-        <select name="category" class="form-select">
-            <option value="">All categories</option>
-            <?php foreach (['Economy', 'Standard', 'SUV', 'Luxury', 'Van'] as $c): ?>
-                <option <?= $c === $category ? 'selected' : '' ?>><?= $c ?></option>
-            <?php endforeach; ?>
-        </select>
-    </div>
-    <div class="col-md-1"><button class="btn btn-primary w-100">Go</button></div>
-</form>
+</div>
 
-<div class="row g-3">
+<div class="car-grid">
     <?php foreach ($cars as $car): ?>
-        <div class="col-sm-6 col-lg-4">
-            <div class="card h-100 border-0 shadow-sm">
+        <div class="car shadow-sm">
+            <div class="photo">
                 <?php if ($car['image'] && file_exists($car['image'])): ?>
-                    <img src="<?= htmlspecialchars($car['image']) ?>" class="card-img-top car-photo" alt="Car photo">
+                    <img src="<?= htmlspecialchars($car['image']) ?>" alt="<?= htmlspecialchars($car['make'] . ' ' . $car['model']) ?>">
                 <?php endif; ?>
-                <div class="card-body">
-                    <h2 class="h5"><?= htmlspecialchars($car['make'] . ' ' . $car['model']) ?></h2>
-                    <p class="text-secondary"><?= $car['category'] ?> · <?= $car['year'] ?></p>
-                    <p class="fw-bold text-primary">$<?= $car['daily_rate'] ?> per day</p>
-                    <a href="car_details.php?id=<?= $car['vehicle_id'] ?>" class="btn btn-primary w-100">View details</a>
+            </div>
+            <div class="info">
+                <h2><?= htmlspecialchars($car['make'] . ' ' . $car['model']) ?></h2>
+<div class="specs">
+    <span><?= $car['category'] ?></span>
+    <span><?= $car['year'] ?></span>
+    <span><?= number_format($car['mileage']) ?> km</span>
+    <span>Delivery available</span>
+</div>                <div class="d-flex justify-content-between align-items-center">
+                    <div><span class="price">$<?= number_format($car['daily_rate']) ?></span> <span class="text-secondary">per day</span></div>
+                    <a href="car_details.php?id=<?= $car['vehicle_id'] ?>" class="btn btn-primary">View and book</a>
                 </div>
             </div>
         </div>
     <?php endforeach; ?>
-    <?php if (!$cars): ?><p>No cars available.</p><?php endif; ?>
 </div>
+<?php if (!$cars): ?>
+    <p>No cars match your search. <a href="cars.php">Show all cars</a></p>
+<?php endif; ?>
 <?php require 'footer.php'; ?>

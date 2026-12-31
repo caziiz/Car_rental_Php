@@ -77,39 +77,60 @@ if ($export === 'pdf') {
 
 $query = http_build_query(compact('type', 'from', 'to', 'role'));
 ?>
-<div class="page-header"><h1 class="h3 mb-0">Reports</h1></div>
+<div class="dash-head">
+    <div>
+        <h1>Reports</h1>
+        <p>Choose a report and dates, then export it</p>
+    </div>
+</div>
 <?php if ($error): ?><div class="alert alert-danger"><?= $error ?></div><?php endif; ?>
 
-<form class="row g-2 mb-3">
-    <div class="col-md-3"><label class="form-label">Report</label><select name="type" class="form-select">
-        <?php foreach (array_keys($reports) as $t): ?>
-            <option value="<?= $t ?>" <?= $t === $type ? 'selected' : '' ?>><?= ucfirst($t) ?></option>
-        <?php endforeach; ?>
-    </select></div>
-    <div class="col-md-2"><label class="form-label">From</label><input type="date" name="from" value="<?= htmlspecialchars($from) ?>" class="form-control"></div>
-    <div class="col-md-2"><label class="form-label">To</label><input type="date" name="to" value="<?= htmlspecialchars($to) ?>" class="form-control"></div>
-    <?php if ($_SESSION['role'] === 'Admin'): ?>
-        <div class="col-md-3"><label class="form-label">User type (users report)</label><select name="role" class="form-select">
-            <option value="">All</option>
-            <?php foreach (['Admin', 'Staff', 'Customer'] as $r): ?>
-                <option <?= $r === $role ? 'selected' : '' ?>><?= $r ?></option>
-            <?php endforeach; ?>
-        </select></div>
-    <?php endif; ?>
-    <div class="col-md-2 align-self-end"><button class="btn btn-primary w-100">Show</button></div>
-</form>
+<div class="stats">
+    <?php $about = ['rentals' => 'Bookings by start date', 'payments' => 'Money by payment date', 'users' => 'Accounts by join date'];
+    foreach (array_keys($reports) as $t): ?>
+        <a href="reports.php?<?= htmlspecialchars(http_build_query(['type' => $t, 'from' => $from, 'to' => $to])) ?>"
+           class="panel stat <?= $t === $type ? 'on' : '' ?>">
+            <strong class="fs-4"><?= ucfirst($t) ?></strong>
+            <span><?= $about[$t] ?></span>
+        </a>
+    <?php endforeach; ?>
+</div>
+
+<section class="panel">
+    <form class="row g-3 align-items-end">
+        <input type="hidden" name="type" value="<?= $type ?>">
+        <div class="col-md-3"><label class="form-label">From</label><input type="date" name="from" value="<?= htmlspecialchars($from) ?>" class="form-control"></div>
+        <div class="col-md-3"><label class="form-label">To</label><input type="date" name="to" value="<?= htmlspecialchars($to) ?>" class="form-control"></div>
+        <?php if ($type === 'users'): ?>
+            <div class="col-md-3"><label class="form-label">User type</label><select name="role" class="form-select">
+                <option value="">All</option>
+                <?php foreach (['Admin', 'Staff', 'Customer'] as $r): ?>
+                    <option <?= $r === $role ? 'selected' : '' ?>><?= $r ?></option>
+                <?php endforeach; ?>
+            </select></div>
+        <?php endif; ?>
+        <div class="col-md-3"><button class="btn btn-primary w-100">Show report</button></div>
+    </form>
+</section>
 
 <?php if (!$error): ?>
-    <p><a href="reports.php?<?= $query ?>&export=csv" class="btn btn-success">Export CSV</a>
-       <a href="reports.php?<?= $query ?>&export=pdf" class="btn btn-danger">Export PDF</a>
-       <span class="ms-2"><?= count($rows) ?> record(s)</span></p>
-    <div class="card border-0 shadow-sm table-responsive">
-        <table class="table mb-0">
-            <tr><?php foreach ($columns as $c): ?><th><?= $c ?></th><?php endforeach; ?></tr>
-            <?php foreach ($rows as $row): ?>
-                <tr><?php foreach ($row as $value): ?><td><?= htmlspecialchars((string) $value) ?></td><?php endforeach; ?></tr>
-            <?php endforeach; ?>
-        </table>
-    </div>
+    <section class="panel">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="mb-0"><?= ucfirst($type) ?>: <?= count($rows) ?> record(s)</h2>
+            <div>
+                <a href="reports.php?<?= htmlspecialchars($query) ?>&amp;export=csv" class="btn btn-outline-success">Export CSV</a>
+                <a href="reports.php?<?= htmlspecialchars($query) ?>&amp;export=pdf" class="btn btn-outline-danger">Export PDF</a>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <tr><?php foreach ($columns as $c): ?><th><?= $c ?></th><?php endforeach; ?></tr>
+                <?php foreach ($rows as $row): ?>
+                    <tr><?php foreach ($row as $value): ?><td><?= htmlspecialchars((string) $value) ?></td><?php endforeach; ?></tr>
+                <?php endforeach; ?>
+                <?php if (!$rows): ?><tr><td colspan="<?= count($columns) ?>">Nothing in this date range.</td></tr><?php endif; ?>
+            </table>
+        </div>
+    </section>
 <?php endif; ?>
 <?php require 'footer.php'; ?>

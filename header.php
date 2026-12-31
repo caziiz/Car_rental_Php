@@ -12,6 +12,16 @@ if (isset($_SESSION['last_active']) && time() - $_SESSION['last_active'] > 900) 
 }
 $_SESSION['last_active'] = time();
 
+// Only the newest login of an account stays signed in
+$stmt = $conn->prepare('SELECT session_id FROM users WHERE user_id = ?');
+$stmt->execute([$_SESSION['user_id']]);
+if (($stmt->get_result()->fetch_assoc()['session_id'] ?? '') !== session_id()) {
+    session_unset();
+    session_destroy();
+    header('Location: login.php?other=1');
+    exit;
+}
+
 if (!isset($_SESSION['user_id'])) {
     header('Location: login.php');
     exit;
@@ -22,7 +32,7 @@ $current = basename($_SERVER['PHP_SELF'], '.php');
 // Menu and allowed pages depend on the role
 if ($_SESSION['role'] === 'Customer') {
     $menu = ['cars' => 'Available Cars', 'my_bookings' => 'My Bookings', 'account' => 'My Account'];
-    if (!in_array($current, ['cars', 'car_details', 'my_bookings', 'account'])) {
+    if (!in_array($current, ['cars', 'car_details', 'my_bookings', 'account', 'password'])) {
         header('Location: cars.php');
         exit;
     }
